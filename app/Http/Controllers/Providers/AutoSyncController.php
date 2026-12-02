@@ -345,12 +345,16 @@ class AutoSyncController extends Controller
         $slug = $product->slug;
 
         $specificUrl = match (true) {
-            str_contains($slug, 'data')   => 'data',
-            // str_contains($slug, 'direct') => 'data/transfer',
+            str_contains($slug, 'data') => 'data',
+            str_contains($slug, 'airtime-share'), str_contains($slug, 'airtime_share') => 'airtime/share',
             default => null,
         };
 
-        $url = $baseUrl . $specificUrl;
+        if ($specificUrl === null) {
+            return false;
+        }
+
+        $url = rtrim($baseUrl, '/') . '/' . ltrim($specificUrl, '/');
 
         $headers = [
             'Content-Type: application/json',
@@ -358,6 +362,11 @@ class AutoSyncController extends Controller
         ];
         
         $res = $this->basicApiCall($url, [], $headers, 'GET');
+
+        // Airtime Share has no variations; surface its provider response as-is.
+        if ($specificUrl === 'airtime/share') {
+            return $res;
+        }
 
         $providerProducts = data_get($res, 'data.category.products', []);
 
@@ -375,7 +384,9 @@ class AutoSyncController extends Controller
 
             $apiProduct = $products->where('code', $codeToSearch)->first();
             $variations = $apiProduct['variations'] ?? [];
-            if(empty($variations)) return false;
+            if (empty($variations)) {
+                return $res;
+            }
         
             foreach ($variations as $variation) {
                 Variation::updateOrCreate([
@@ -403,8 +414,8 @@ class AutoSyncController extends Controller
 
             }
             return true;
-        }else{
-            return false;
+        } else {
+            return $res;
         }
         
     }

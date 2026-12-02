@@ -141,7 +141,15 @@ class VariationController extends Controller
         try {
             //code...
             $variations = app("App\Http\Controllers\Providers\\" . $api->file_name)->getVariations($product);
-            return back()->with('message', 'Variations pulled successfully');
+            if ($variations === true) {
+                return back()->with('message', 'Variations pulled successfully');
+            }
+
+            if (is_array($variations)) {
+                return response()->json($variations);
+            }
+
+            return back()->with('error', 'No variations were returned by the provider.');
         } catch (\Throwable $th) {
             return back()->with('error', 'No Variations found: '.$th->getMessage().' '.$th->getLine());
         }
