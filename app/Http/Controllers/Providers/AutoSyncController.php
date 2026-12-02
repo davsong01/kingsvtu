@@ -359,8 +359,10 @@ class AutoSyncController extends Controller
         
         $res = $this->basicApiCall($url, [], $headers, 'GET');
 
-        if($res['status'] && $res['status'] == 'ok' && $res['data']['category']['products'] && !empty($res['data']['category']['products'])){
-            $products = collect($res['data']['category']['products']);
+        $providerProducts = data_get($res, 'data.category.products', []);
+
+        if (data_get($res, 'status') === 'ok' && ! empty($providerProducts)) {
+            $products = collect($providerProducts);
            
             $codeToSearch = match ($slug) {
                 'mtn-data' => 'mtn',
@@ -374,7 +376,7 @@ class AutoSyncController extends Controller
             $apiProduct = $products->where('code', $codeToSearch)->first();
             $variations = $apiProduct['variations'] ?? [];
             if(empty($variations)) return false;
-
+        
             foreach ($variations as $variation) {
                 Variation::updateOrCreate([
                     'product_id' => $product['id'],
